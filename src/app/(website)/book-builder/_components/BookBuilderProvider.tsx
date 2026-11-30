@@ -26,6 +26,7 @@ export type UserDetails = {
   password: string;
 };
 
+
 export type CardDetails = {
   cardholderName: string;
   cardNumber: string;
