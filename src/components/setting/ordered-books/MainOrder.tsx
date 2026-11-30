@@ -20,12 +20,17 @@ interface BackendPrintOrder {
   };
   quantity: number;
   pricePerCopy?: number;
+  giftBox?: boolean;
+  giftBoxFee?: number;
+  shippingFee?: number;
+  trackingUrl?: string;
   totalAmount: number;
   stripeSessionId?: string;
   paidAt?: string;
   createdAt: string;
   updatedAt?: string;
   shippingAddress?: {
+    name?: string;
     line1?: string;
     line2?: string;
     city?: string;
@@ -47,6 +52,8 @@ export default function OrderedBooksPage() {
   const copy = t.settings.orders;
   const [activeTab, setActiveTab] = useState<"ongoing" | "completed">("ongoing");
   const [trackingOrder, setTrackingOrder] = useState<OrderDetails | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
   const [orders, setOrders] = useState<BackendPrintOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -77,7 +84,14 @@ export default function OrderedBooksPage() {
         }
 
         if (Array.isArray(json?.data)) {
-          setOrders(json.data);
+          const loaded = json.data as BackendPrintOrder[];
+          setOrders(loaded);
+          const paid = loaded.filter((o) => o.status !== "PAYMENT_PENDING");
+          const hasOngoing = paid.some((o) => o.status !== "DELIVERED");
+          const hasCompleted = paid.some((o) => o.status === "DELIVERED");
+          if (!orderIdParam && !hasOngoing && hasCompleted) {
+            setActiveTab("completed");
+          }
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : copy.ordersLoadFailed);
@@ -111,34 +125,71 @@ export default function OrderedBooksPage() {
     }).format(Number(amount || 0));
   };
 
-  const ongoingOrders: OrderDetails[] = orders
-    .filter((o) => o.status !== "DELIVERED")
-    .map((o, index) => ({
-      id: o._id,
-      orderId: o.stripeSessionId ? o.stripeSessionId.slice(-9).toUpperCase() : o._id.slice(-8).toUpperCase(),
-      orderDate: formatDate(o.createdAt || o.paidAt),
-      address: formatAddress(o.shippingAddress),
-      quantity: o.quantity || 1,
-      amount: formatAmount(o.totalAmount),
-      coverImage: o.book?.coverImageUrl || "/images/exp_c_1.jpg",
-      bgColor: bgColors[index % bgColors.length],
-      rawStatus: o.status,
-    }));
+  const mapBackendOrderToCard = (o: BackendPrintOrder, index: number): OrderDetails => ({
+    id: o._id,
+    orderId: o.stripeSessionId ? o.stripeSessionId.slice(-9).toUpperCase() : o._id.slice(-8).toUpperCase(),
+    bookTitle: o.book?.title,
+    orderDate: formatDate(o.createdAt || o.paidAt),
+    deliveryDate: o.status === "DELIVERED" ? formatDate(o.updatedAt || o.createdAt) : undefined,
+    address: formatAddress(o.shippingAddress),
+    quantity: o.quantity || 1,
+    pricePerCopy: typeof o.pricePerCopy === "number" ? formatAmount(o.pricePerCopy) : undefined,
+    giftBox: Boolean(o.giftBox),
+    giftBoxFee: typeof o.giftBoxFee === "number" && o.giftBoxFee > 0 ? formatAmount(o.giftBoxFee) : undefined,
+    shippingFee: typeof o.shippingFee === "number" && o.shippingFee > 0 ? formatAmount(o.shippingFee) : undefined,
+    trackingUrl: o.trackingUrl || undefined,
+    amount: formatAmount(o.totalAmount),
+    coverImage: o.book?.coverImageUrl || "/images/exp_c_1.jpg",
+    bgColor: bgColors[index % bgColors.length],
+    rawStatus: o.status,
+  });
 
-  const completedOrders: OrderDetails[] = orders
+  const paidOrders = orders.filter((o) => o.status !== "PAYMENT_PENDING");
+
+  const ongoingOrders: OrderDetails[] = paidOrders
+    .filter((o) => o.status !== "DELIVERED")
+    .map((o, index) => mapBackendOrderToCard(o, index));
+
+  const completedOrders: OrderDetails[] = paidOrders
     .filter((o) => o.status === "DELIVERED")
-    .map((o, index) => ({
-      id: o._id,
-      orderId: o.stripeSessionId ? o.stripeSessionId.slice(-9).toUpperCase() : o._id.slice(-8).toUpperCase(),
-      orderDate: formatDate(o.createdAt || o.paidAt),
-      deliveryDate: formatDate(o.updatedAt || o.createdAt),
-      address: formatAddress(o.shippingAddress),
-      quantity: o.quantity || 1,
-      amount: formatAmount(o.totalAmount),
-      coverImage: o.book?.coverImageUrl || "/images/exp_c_1.jpg",
-      bgColor: bgColors[index % bgColors.length],
-      rawStatus: o.status,
-    }));
+    .map((o, index) => mapBackendOrderToCard(o, index));
+
+  const openOrderDetail = async (order: OrderDetails) => {
+    setTrackingOrder(order);
+    setDetailError("");
+
+    const token =
+      session?.user?.accessToken ||
+      (typeof window !== "undefined" ? localStorage.getItem("token") : null);
+    if (!token) return;
+
+    setDetailLoading(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/print-orders/${order.id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.message || copy.loadFailed);
+      }
+      if (json?.data) {
+        const freshOrder = json.data as BackendPrintOrder;
+        setOrders((prev) =>
+          prev.map((item) => (item._id === freshOrder._id ? freshOrder : item))
+        );
+        setTrackingOrder((prev) =>
+          prev?.id === order.id ? mapBackendOrderToCard(freshOrder, 0) : prev
+        );
+      }
+    } catch (err) {
+      setDetailError(err instanceof Error ? err.message : copy.loadFailed);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!orderIdParam || orders.length === 0) return;
@@ -163,7 +214,7 @@ export default function OrderedBooksPage() {
 
     if (match) {
       openedOrderIdRef.current = orderIdParam;
-      setTrackingOrder(match);
+      void openOrderDetail(match);
       if (match.rawStatus === "DELIVERED") {
         setActiveTab("completed");
       } else {
@@ -174,6 +225,7 @@ export default function OrderedBooksPage() {
 
   const handleBackFromTracking = () => {
     setTrackingOrder(null);
+    setDetailError("");
     if (typeof window !== "undefined" && window.location.search) {
       const url = new URL(window.location.href);
       url.searchParams.delete("orderId");
@@ -249,7 +301,7 @@ export default function OrderedBooksPage() {
                     key={order.id}
                     order={order}
                     showTrackingButton={true}
-                    onTrackOrder={() => setTrackingOrder(order)}
+                    onTrackOrder={() => void openOrderDetail(order)}
                   />
                 ))
               )}
@@ -271,6 +323,8 @@ export default function OrderedBooksPage() {
                   <OrderCard
                     key={order.id}
                     order={order}
+                    showTrackingButton={true}
+                    onTrackOrder={() => void openOrderDetail(order)}
                   />
                 ))
               )}
@@ -288,6 +342,8 @@ export default function OrderedBooksPage() {
           <TrackingView
             order={trackingOrder}
             onBack={handleBackFromTracking}
+            detailLoading={detailLoading}
+            detailError={detailError}
           />
         </div>
       )}

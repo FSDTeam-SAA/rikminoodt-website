@@ -1,16 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { Euro } from "lucide-react";
+import { Euro, ExternalLink } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
 export interface OrderDetails {
   id: string;
   orderId: string;
+  bookTitle?: string;
   orderDate: string;
   deliveryDate?: string;
   address: string;
   quantity: number;
+  pricePerCopy?: string;
+  giftBox?: boolean;
+  giftBoxFee?: string;
+  shippingFee?: string;
+  trackingUrl?: string;
   amount: string;
   coverImage: string;
   bgColor: string;
@@ -28,6 +34,30 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
   const { t } = useLanguage();
   const copy = t.settings.orders;
 
+  const getStatusBadge = (status?: string) => {
+    switch (status) {
+      case "SHIPPED":
+        return (
+          <span className="inline-flex items-center rounded-full bg-[#EAF4FB] px-2.5 py-0.5 text-xs font-semibold text-[#3C7FB1]">
+            {copy.statusShipped}
+          </span>
+        );
+      case "DELIVERED":
+        return (
+          <span className="inline-flex items-center rounded-full bg-[#E6F7ED] px-2.5 py-0.5 text-xs font-semibold text-[#189B5B]">
+            {copy.statusDelivered}
+          </span>
+        );
+      case "PRINTING":
+      default:
+        return (
+          <span className="inline-flex items-center rounded-full bg-[#FFF1F4] px-2.5 py-0.5 text-xs font-semibold text-[#D05E7A]">
+            {copy.statusPrinting}
+          </span>
+        );
+    }
+  };
+
   return (
     <div className={`w-full p-4 md:p-6 rounded-2xl flex flex-col md:flex-row gap-6 items-center ${order.bgColor}`}>
       {/* Left: Book Image with Shelf */}
@@ -35,7 +65,7 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
         <div className="relative w-full aspect-[3/4] rounded-sm overflow-hidden shadow-lg z-10 bg-[#f9edf0]">
           <Image
             src={order.coverImage}
-            alt={copy.bookCover}
+            alt={order.bookTitle || copy.bookCover}
             fill
             unoptimized
             className="object-cover"
@@ -49,7 +79,17 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
 
       {/* Right: Order Details (White Card) */}
       <div className="flex-1 bg-white rounded-2xl p-6 shadow-sm w-full">
-        <div className="space-y-4">
+        <div className="space-y-3.5">
+          {order.bookTitle && (
+            <div className="flex justify-between items-center gap-3 text-sm">
+              <span className="text-gray-600 font-medium">{copy.bookTitleLabel}</span>
+              <span className="text-gray-800 font-semibold text-right truncate max-w-[220px] sm:max-w-none">{order.bookTitle}</span>
+            </div>
+          )}
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-600 font-medium">{copy.statusLabel}</span>
+            {getStatusBadge(order.rawStatus)}
+          </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-600 font-medium">{copy.orderId}</span>
             <span className="text-gray-500 font-mono text-xs sm:text-sm">{order.orderId}</span>
@@ -76,6 +116,30 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
             <span className="text-gray-500">{order.quantity}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-600 font-medium">{copy.giftBoxLabel}</span>
+            <span className="text-gray-600 font-medium">
+              {order.giftBox ? copy.giftBoxYes : copy.giftBoxNo}
+            </span>
+          </div>
+          {order.giftBox && order.giftBoxFee && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-600 font-medium">{copy.giftBoxFeeLabel}</span>
+              <span className="inline-flex items-center gap-0.5 text-gray-500">
+                <Euro className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
+                {order.giftBoxFee}
+              </span>
+            </div>
+          )}
+          {order.shippingFee && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-600 font-medium">{copy.shippingFeeLabel}</span>
+              <span className="inline-flex items-center gap-0.5 text-gray-500">
+                <Euro className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
+                {order.shippingFee}
+              </span>
+            </div>
+          )}
+          <div className="flex justify-between items-center text-sm border-t border-gray-100 pt-3">
             <span className="text-gray-600 font-medium">{copy.totalAmount}</span>
             <span className="inline-flex items-center gap-1 text-gray-800 font-medium">
               <Euro className="size-4" strokeWidth={2.4} aria-hidden="true" />
@@ -85,12 +149,23 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
         </div>
 
         {/* Buttons / Links at the bottom right */}
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+          {order.rawStatus === "SHIPPED" && order.trackingUrl && (
+            <a
+              href={order.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3859A] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#D46F87]"
+            >
+              <span>{copy.trackPackage}</span>
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          )}
           {showTrackingButton && (
             <button 
               type="button"
               onClick={onTrackOrder}
-              className="border border-[#E3859A] text-[#E3859A] hover:bg-[#FFF0F2] px-6 py-2 rounded-xl transition-colors text-sm font-medium"
+              className="border border-[#E3859A] text-[#E3859A] hover:bg-[#FFF0F2] px-6 py-2 rounded-xl transition-colors text-sm font-medium cursor-pointer"
             >
               {copy.trackingOrder}
             </button>
