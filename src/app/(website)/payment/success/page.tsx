@@ -79,58 +79,162 @@ const paymentCopy: Record<PaymentLanguage, {
 const hardcopyCopy = {
   nl: {
     confirmedBadge: "Hardcopy bestelling bevestigd",
+    confirmingOrder: "Bestelling bevestigen…",
+    orderReceived: "Bestelling ontvangen",
     title: "Betaling hardcover geslaagd!",
+    receivedTitle: "Bestelling ontvangen!",
     description: "Bedankt! De betaling voor je fysieke boek is succesvol ontvangen. We maken je bestelling nu klaar voor druk en verzending.",
     orderInfo: "Bestelinformatie",
     orderRef: "Bestelreferentie:",
     orderType: "Besteltype:",
     orderTypeValue: "Gepersonaliseerd Hardcover Verhalenboek",
     paymentStatus: "Betalingsstatus:",
-    paymentStatusValue: "Betaald • In voorbereiding voor druk",
+    paymentStatusConfirming: "Betaling verwerken…",
+    paymentStatusValue: "In productie",
+    quantityLabel: "Aantal:",
+    giftBoxLabel: "Geschenkenbox:",
+    yes: "ja",
+    no: "nee",
+    totalLabel: "Totaalbedrag:",
     deliveryNotice: "Je ontvangt een e-mail met de verzendstatus zodra je boek onderweg is.",
     viewOrderedBooks: "Bekijk bestelde boeken",
     returnHome: "Terug naar startpagina",
   },
   en: {
     confirmedBadge: "Hardcopy Order Confirmed",
+    confirmingOrder: "Confirming your order…",
+    orderReceived: "Order received",
     title: "Hardcopy Payment Successful!",
+    receivedTitle: "Order received!",
     description: "Thank you! Your hardcopy book payment has been received successfully. We are now preparing your order for printing and shipping.",
     orderInfo: "Order Information",
     orderRef: "Order Reference:",
     orderType: "Order Type:",
     orderTypeValue: "Personalized Hardcover Storybook",
-    paymentStatus: "Payment Status:",
-    paymentStatusValue: "Paid • Processing for Print",
+    paymentStatus: "Order Status:",
+    paymentStatusConfirming: "Confirming payment…",
+    paymentStatusValue: "In production",
+    quantityLabel: "Quantity:",
+    giftBoxLabel: "Gift box:",
+    yes: "Yes",
+    no: "No",
+    totalLabel: "Total Amount:",
     deliveryNotice: "You will receive an email with the shipping status as soon as your book is on its way.",
     viewOrderedBooks: "View Ordered Books",
     returnHome: "Return Home",
   },
   fr: {
     confirmedBadge: "Commande de livre relié confirmée",
+    confirmingOrder: "Confirmation de la commande…",
+    orderReceived: "Commande reçue",
     title: "Paiement du livre relié réussi !",
+    receivedTitle: "Commande reçue !",
     description: "Merci ! Le paiement de votre livre relié a été reçu avec succès. Nous préparons maintenant votre commande pour l'impression et l'expédition.",
     orderInfo: "Informations sur la commande",
     orderRef: "Référence de la commande :",
     orderType: "Type de commande :",
     orderTypeValue: "Livre d'histoires personnalisé relié",
-    paymentStatus: "Statut du paiement :",
-    paymentStatusValue: "Payé • En cours de préparation pour impression",
+    paymentStatus: "Statut de la commande :",
+    paymentStatusConfirming: "Confirmation en cours…",
+    paymentStatusValue: "En production",
+    quantityLabel: "Quantité :",
+    giftBoxLabel: "Boîte cadeau :",
+    yes: "oui",
+    no: "non",
+    totalLabel: "Montant total :",
     deliveryNotice: "Vous recevrez un e-mail avec le statut de livraison dès que votre livre sera en route.",
     viewOrderedBooks: "Voir les livres commandés",
     returnHome: "Retour à l'accueil",
   },
 };
 
+type ConfirmedPrintOrder = {
+  _id: string;
+  status: string;
+  quantity: number;
+  giftBox?: boolean;
+  totalAmount?: number;
+  stripeSessionId?: string;
+  book?: { title?: string };
+};
+
 /** Flow 1: Hardcopy / Print Order Success (No book generation, no generation modal) */
 function HardcopyPaymentSuccess({ sessionId }: { sessionId: string | null }) {
+  const { data: session, status: sessionStatus } = useSession();
   const { language } = useLanguage();
   const copy = hardcopyCopy[language as PaymentLanguage] || hardcopyCopy.nl;
+  const [matchedOrder, setMatchedOrder] = useState<ConfirmedPrintOrder | null>(null);
+  const [isPolling, setIsPolling] = useState(Boolean(sessionId));
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("last_payment_type");
     }
   }, []);
+
+  useEffect(() => {
+    if (!sessionId) {
+      setIsPolling(false);
+      return;
+    }
+    if (sessionStatus === "loading") return;
+
+    const token =
+      session?.user?.accessToken ||
+      (typeof window !== "undefined" ? localStorage.getItem("token") : null);
+
+    if (!token) {
+      setIsPolling(false);
+      return;
+    }
+
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    const startedAt = Date.now();
+    const MAX_POLL_MS = 15000;
+
+    const poll = async () => {
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/print-orders/mine`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const json = await res.json().catch(() => null);
+        if (!cancelled && res.ok && Array.isArray(json?.data)) {
+          const found = json.data.find(
+            (o: ConfirmedPrintOrder) =>
+              o.stripeSessionId === sessionId && o.status !== "PAYMENT_PENDING"
+          );
+          if (found) {
+            setMatchedOrder(found);
+            setIsPolling(false);
+            return;
+          }
+        }
+      } catch {
+        // Keep polling until the 15s window expires.
+      }
+
+      if (!cancelled) {
+        if (Date.now() - startedAt < MAX_POLL_MS) {
+          timerId = setTimeout(poll, 2000);
+        } else {
+          setIsPolling(false);
+        }
+      }
+    };
+
+    void poll();
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [sessionId, sessionStatus, session?.user?.accessToken]);
+
+  const orderedBooksHref = matchedOrder?._id
+    ? `/setting/ordered-book?orderId=${encodeURIComponent(matchedOrder._id)}`
+    : "/setting/ordered-book";
 
   return (
     <main className="flex min-h-[calc(100vh-116px)] items-center bg-[radial-gradient(circle_at_top,_#FFFDF9,_#FEF6EC_58%,_#F8EEF5)] px-3 py-10 sm:px-6 sm:py-12">
@@ -148,12 +252,21 @@ function HardcopyPaymentSuccess({ sessionId }: { sessionId: string | null }) {
           />
 
           <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#E6F7ED] px-4 py-1.5 font-sans text-xs font-semibold text-[#18B56E] sm:text-sm">
-          <span className="size-2 rounded-full bg-[#18B56E]" />
-          <span>{copy.confirmedBadge}</span>
+            {isPolling ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>{copy.confirmingOrder}</span>
+              </>
+            ) : (
+              <>
+                <span className="size-2 rounded-full bg-[#18B56E]" />
+                <span>{matchedOrder ? copy.orderReceived : copy.confirmedBadge}</span>
+              </>
+            )}
           </div>
 
           <h1 className="mt-4 font-sans text-[29px] font-bold leading-tight tracking-tight text-[#162035] sm:text-[39px]">
-            {copy.title}
+            {matchedOrder ? copy.receivedTitle : copy.title}
           </h1>
 
           <p className="mx-auto mt-2 max-w-[590px] font-sans text-sm leading-snug text-[#626477] sm:text-[18px]">
@@ -174,23 +287,56 @@ function HardcopyPaymentSuccess({ sessionId }: { sessionId: string | null }) {
               {copy.orderInfo}
             </h2>
             <div className="mt-2 divide-y divide-[#F3E6E8] font-sans text-xs text-[#514256] sm:text-sm">
-              {sessionId && (
+              {(matchedOrder?._id || sessionId) && (
                 <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
                   <span className="font-medium text-[#697086]">{copy.orderRef}</span>
-                  <span className="break-all font-mono text-[11px] font-semibold text-[#26304A] sm:text-xs">
-                    {sessionId}
+                  <span className="break-all font-mono text-[11px] font-semibold text-[#26304A] sm:text-right sm:text-xs">
+                    {matchedOrder?._id || sessionId}
                   </span>
                 </div>
               )}
               <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
                 <span className="font-medium text-[#697086]">{copy.orderType}</span>
-                <span className="font-semibold text-[#26304A] sm:text-right">{copy.orderTypeValue}</span>
+                <span className="font-semibold text-[#26304A] sm:text-right">
+                  {matchedOrder?.book?.title || copy.orderTypeValue}
+                </span>
               </div>
+              {matchedOrder && (
+                <>
+                  <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
+                    <span className="font-medium text-[#697086]">{copy.quantityLabel}</span>
+                    <span className="font-semibold text-[#26304A] sm:text-right">{matchedOrder.quantity}</span>
+                  </div>
+                  <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
+                    <span className="font-medium text-[#697086]">{copy.giftBoxLabel}</span>
+                    <span className="font-semibold text-[#26304A] sm:text-right">
+                      {matchedOrder.giftBox ? copy.yes : copy.no}
+                    </span>
+                  </div>
+                  {typeof matchedOrder.totalAmount === "number" && (
+                    <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
+                      <span className="font-medium text-[#697086]">{copy.totalLabel}</span>
+                      <span className="font-semibold text-[#26304A] sm:text-right">
+                        €{matchedOrder.totalAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
               <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
                 <span className="font-medium text-[#697086]">{copy.paymentStatus}</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-[#18B56E] sm:justify-self-end">
-                  <span className="size-2 rounded-full bg-[#18B56E]" />
-                  {copy.paymentStatusValue}
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#18B56E] sm:justify-self-end">
+                  {isPolling ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      {copy.paymentStatusConfirming}
+                    </>
+                  ) : (
+                    <>
+                      <span className="size-2 rounded-full bg-[#18B56E]" />
+                      {copy.paymentStatusValue}
+                    </>
+                  )}
                 </span>
               </div>
             </div>
@@ -205,7 +351,7 @@ function HardcopyPaymentSuccess({ sessionId }: { sessionId: string | null }) {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:px-11">
             <Link
-              href="/setting/ordered-book"
+              href={orderedBooksHref}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F03479] to-[#EA2870] px-6 font-sans text-base font-bold text-white shadow-[0_6px_14px_rgba(232,40,112,0.25)] transition hover:brightness-95"
             >
               <BookOpen className="size-5" />

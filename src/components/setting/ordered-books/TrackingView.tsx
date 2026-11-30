@@ -1,15 +1,17 @@
 "use client";
 
-import { Check, ChevronLeft, PackageCheck, Truck, House } from "lucide-react";
+import { Check, ChevronLeft, ExternalLink, House, Loader2, PackageCheck, Truck } from "lucide-react";
 import OrderCard, { OrderDetails } from "./OrderCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
 interface TrackingViewProps {
   order: OrderDetails;
   onBack: () => void;
+  detailLoading?: boolean;
+  detailError?: string;
 }
 
-export default function TrackingView({ order, onBack }: TrackingViewProps) {
+export default function TrackingView({ order, onBack, detailLoading, detailError }: TrackingViewProps) {
   const { t } = useLanguage();
   const copy = t.settings.orders;
   const trackingSteps = [
@@ -38,20 +40,43 @@ export default function TrackingView({ order, onBack }: TrackingViewProps) {
 
   return (
     <div className="animate-in slide-in-from-right-4 fade-in duration-300">
-      <div className="mb-8 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={copy.backToOrders}
-          className="rounded-full p-2 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3859A]"
-        >
-          <ChevronLeft size={20} className="text-gray-600" />
-        </button>
-        <div>
-          <h2 className="text-lg font-semibold text-gray-800">{copy.trackingOrder}</h2>
-          <p className="text-xs text-gray-500">{copy.orderId} {order.orderId}</p>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={copy.backToOrders}
+            className="rounded-full p-2 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3859A]"
+          >
+            <ChevronLeft size={20} className="text-gray-600" />
+          </button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-gray-800">{copy.trackingOrder}</h2>
+              {detailLoading && <Loader2 size={15} className="animate-spin text-[#E3859A]" aria-hidden="true" />}
+            </div>
+            <p className="text-xs text-gray-500">{copy.orderId} {order.orderId}</p>
+          </div>
         </div>
+
+        {order.rawStatus === "SHIPPED" && order.trackingUrl && (
+          <a
+            href={order.trackingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3859A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#D46F87]"
+          >
+            <span>{copy.trackPackage}</span>
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        )}
       </div>
+
+      {detailError && (
+        <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 sm:text-sm">
+          {detailError}
+        </div>
+      )}
 
       <section aria-label={copy.orderProgress} className="mb-10 rounded-2xl border border-[#EDF1EE] bg-[#FBFDFC] px-3 py-6 sm:px-6 md:px-10">
         <div className="relative">
