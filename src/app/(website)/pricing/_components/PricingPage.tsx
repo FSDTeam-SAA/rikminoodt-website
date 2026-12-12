@@ -113,8 +113,11 @@ export default function PricingPage() {
                   <p className="mt-1 font-sans text-xs font-medium leading-snug text-[#524B60] sm:text-[13px]">
                     {pricing.digitalDesc}
                   </p>
-                  <div className="mt-2.5 inline-flex items-center justify-center rounded-full bg-[#EAE3F9] px-5 py-1.5 font-fredoka text-xl font-bold text-[#2C1870] sm:text-[22px]">
-                    {pricing.digitalPrice}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <div className="inline-flex items-center justify-center rounded-full bg-[#EAE3F9] px-5 py-1.5 font-fredoka text-xl font-bold text-[#2C1870] sm:text-[22px]">
+                      {pricing.digitalPrice}
+                    </div>
+                    <span className="font-sans text-xs font-medium text-[#524B60]">(incl. 6% BTW)</span>
                   </div>
                 </div>
               </div>
@@ -176,8 +179,11 @@ export default function PricingPage() {
                   <p className="mt-1 font-sans text-xs font-medium leading-snug text-[#524B60] sm:text-[13px]">
                     {pricing.printedDesc}
                   </p>
-                  <div className="mt-2.5 inline-flex items-center justify-center rounded-full bg-[#FFE3EC] px-5 py-1.5 font-fredoka text-xl font-bold text-[#E5195B] sm:text-[22px]">
-                    {pricing.printedPrice}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <div className="inline-flex items-center justify-center rounded-full bg-[#FFE3EC] px-5 py-1.5 font-fredoka text-xl font-bold text-[#E5195B] sm:text-[22px]">
+                      {pricing.printedPrice}
+                    </div>
+                    <span className="font-sans text-xs font-medium text-[#524B60]">(incl. 6% BTW)</span>
                   </div>
                 </div>
               </div>

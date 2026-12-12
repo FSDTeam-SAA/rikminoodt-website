@@ -317,7 +317,8 @@ function HardcopyPaymentSuccess({ sessionId }: { sessionId: string | null }) {
                     <div className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
                       <span className="font-medium text-[#697086]">{copy.totalLabel}</span>
                       <span className="font-semibold text-[#26304A] sm:text-right">
-                        €{matchedOrder.totalAmount.toFixed(2)}
+                        €{matchedOrder.totalAmount.toFixed(2)}{" "}
+                        <span className="text-xs font-normal text-[#697086]">(incl. 6% BTW)</span>
                       </span>
                     </div>
                   )}

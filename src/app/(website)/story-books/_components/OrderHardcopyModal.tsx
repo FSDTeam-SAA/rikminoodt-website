@@ -239,7 +239,7 @@ export default function OrderHardcopyModal({
             <div className="min-w-0 flex-1">
               <h3 className="truncate font-crimson text-base font-semibold text-[#1E1E1E]">{bookTitle}</h3>
               <p className="mt-1 text-xs text-[#8A7982]">
-                {copy.edition} • €{HARDCOPY_PRICE_PER_COPY.toFixed(2)} / {copy.copy}
+                {copy.edition} • €{HARDCOPY_PRICE_PER_COPY.toFixed(2)} / {copy.copy} (incl. 6% BTW)
               </p>
             </div>
           </div>
@@ -371,7 +371,7 @@ export default function OrderHardcopyModal({
                   >
                     {copy.giftBoxExample}
                   </button>
-                  ) - €{GIFT_BOX_PRICE.toFixed(2).replace(".", ",")}
+                  ) - €{GIFT_BOX_PRICE.toFixed(2).replace(".", ",")} (incl. 6% BTW)
                 </span>
               </div>
             </div>
@@ -380,27 +380,39 @@ export default function OrderHardcopyModal({
             <div className="mt-4 rounded-xl bg-[#FBF3EA] p-3 text-sm">
               <div className="flex items-center justify-between font-sans text-xs text-[#66605F] sm:text-sm">
                 <span>{copy.subtotal}</span>
-                <span>€{booksPrice.toFixed(2)}</span>
+                <span>
+                  €{booksPrice.toFixed(2)}{" "}
+                  <span className="text-[11px] font-normal text-[#8A7982]">(incl. 6% BTW)</span>
+                </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-3 font-sans text-xs text-[#66605F] sm:text-sm">
                 <span>{copy.shippingFee}</span>
                 {shippingPrice === null ? (
                   <span className="text-right text-[11px] italic text-[#8A7982] sm:text-xs">{copy.shippingHint}</span>
                 ) : (
-                  <span>€{shippingPrice.toFixed(2)}</span>
+                  <span>
+                    €{shippingPrice.toFixed(2)}{" "}
+                    <span className="text-[11px] font-normal text-[#8A7982]">(incl. 6% BTW)</span>
+                  </span>
                 )}
               </div>
               {giftBox && (
                 <div className="mt-1 flex items-center justify-between font-sans text-xs text-[#66605F] sm:text-sm">
                   <span>{copy.giftBoxFee}</span>
-                  <span>€{giftBoxPrice.toFixed(2)}</span>
+                  <span>
+                    €{giftBoxPrice.toFixed(2)}{" "}
+                    <span className="text-[11px] font-normal text-[#8A7982]">(incl. 6% BTW)</span>
+                  </span>
                 </div>
               )}
               <div className="mt-2 flex items-center justify-between border-t border-[#EBDCCB] pt-2">
                 <span className="font-sans font-medium text-[#514256]">{copy.total}</span>
-                <span className="inline-flex items-center gap-1 font-crimson text-xl font-bold text-[#E88DA0]">
-                  <Euro className="size-4" strokeWidth={2.5} aria-hidden="true" />
-                  {totalPrice}
+                <span className="inline-flex items-baseline gap-1.5 font-crimson text-xl font-bold text-[#E88DA0]">
+                  <span className="inline-flex items-center gap-1">
+                    <Euro className="size-4" strokeWidth={2.5} aria-hidden="true" />
+                    {totalPrice}
+                  </span>
+                  <span className="font-sans text-xs font-normal text-[#8A7982]">(incl. 6% BTW)</span>
                 </span>
               </div>
             </div>

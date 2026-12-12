@@ -346,7 +346,7 @@ export default function GenerationStatusModal({
                       rel="noopener noreferrer"
                       className="inline-flex h-12 w-full max-w-sm items-center justify-center gap-2 rounded-xl bg-[#FC5A00] font-sans text-sm font-semibold text-white shadow-[0_5px_15px_rgba(252,90,0,0.3)] transition hover:bg-[#E05000] focus:outline-none"
                     >
-                      <span>Proceed to Payment (€8.99)</span>
+                      <span>Proceed to Payment — €8.99 (incl. 6% BTW)</span>
                       <ExternalLink size={16} />
                     </a>
                     <span className="font-sans text-[11px] text-[#888]">

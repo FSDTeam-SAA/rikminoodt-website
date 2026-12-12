@@ -62,7 +62,10 @@ export default function CartPage({ isSignedIn = false, books = [] }: CartPagePro
                     <Image src={book.image} alt={`${copy.cover} ${book.title}`} width={100} height={135} className="h-[110px] w-[82px] shrink-0 rounded-md object-cover shadow-sm sm:h-[135px] sm:w-[100px]" />
                     <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-start">
                       <div><h3 className="font-sans text-base font-semibold text-[#292329] sm:text-lg">{book.title}</h3><p className="mt-2 text-sm text-[#756E73]">{book.format}</p><p className="mt-1 text-sm text-[#756E73]">{copy.quantity}: {book.quantity}</p></div>
-                      <p className="font-sans text-base font-bold text-[#514256]">{formatPrice(book.price * book.quantity)}</p>
+                      <p className="font-sans text-base font-bold text-[#514256]">
+                        {formatPrice(book.price * book.quantity)}{" "}
+                        <span className="text-xs font-normal text-[#756E73]">(incl. 6% BTW)</span>
+                      </p>
                     </div>
                   </li>
                 ))}
@@ -71,7 +74,13 @@ export default function CartPage({ isSignedIn = false, books = [] }: CartPagePro
             </div>
             <aside className="rounded-2xl bg-white p-6 shadow-[0_3px_15px_rgba(104,78,71,0.05)]" aria-labelledby="cart-summary-heading">
               <h2 id="cart-summary-heading" className="font-sans text-lg font-semibold text-[#292329]">{copy.summary}</h2>
-              <div className="mt-5 flex items-center justify-between border-t border-[#F1E5DE] pt-5 font-sans text-base font-semibold text-[#514256]"><span>{copy.total}</span><span>{formatPrice(total)}</span></div>
+              <div className="mt-5 flex items-center justify-between border-t border-[#F1E5DE] pt-5 font-sans text-base font-semibold text-[#514256]">
+                <span>{copy.total}</span>
+                <span className="text-right">
+                  {formatPrice(total)}{" "}
+                  <span className="text-xs font-normal text-[#756E73]">(incl. 6% BTW)</span>
+                </span>
+              </div>
               <button type="button" disabled className="mt-6 flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-xl bg-[#E88DA0] px-5 text-sm font-semibold text-white opacity-70">{copy.checkout}</button>
             </aside>
           </div>

@@ -127,6 +127,7 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
               <span className="inline-flex items-center gap-0.5 text-gray-500">
                 <Euro className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
                 {order.giftBoxFee}
+                <span className="ml-1 text-xs text-gray-400">(incl. 6% BTW)</span>
               </span>
             </div>
           )}
@@ -136,14 +137,18 @@ export default function OrderCard({ order, showTrackingButton, onTrackOrder, sho
               <span className="inline-flex items-center gap-0.5 text-gray-500">
                 <Euro className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
                 {order.shippingFee}
+                <span className="ml-1 text-xs text-gray-400">(incl. 6% BTW)</span>
               </span>
             </div>
           )}
           <div className="flex justify-between items-center text-sm border-t border-gray-100 pt-3">
             <span className="text-gray-600 font-medium">{copy.totalAmount}</span>
-            <span className="inline-flex items-center gap-1 text-gray-800 font-medium">
-              <Euro className="size-4" strokeWidth={2.4} aria-hidden="true" />
-              {order.amount}
+            <span className="inline-flex items-baseline gap-1 text-gray-800 font-medium">
+              <span className="inline-flex items-center gap-1">
+                <Euro className="size-4" strokeWidth={2.4} aria-hidden="true" />
+                {order.amount}
+              </span>
+              <span className="text-xs font-normal text-gray-500">(incl. 6% BTW)</span>
             </span>
           </div>
         </div>

@@ -407,8 +407,9 @@ export default function Checkout() {
               <h2 className="font-sans text-xl font-medium text-[#FC5A00] sm:text-2xl">
                 {copy.almostReady}
               </h2>
-              <p className="mt-2 font-sans text-2xl font-bold text-[#0BA04B] sm:text-3xl">
-                €8.99
+              <p className="mt-2 flex items-baseline justify-center gap-2 font-sans text-2xl font-bold text-[#0BA04B] sm:text-3xl">
+                <span>€8.99</span>
+                <span className="text-xs font-normal text-[#63758D] sm:text-sm">(incl. 6% BTW)</span>
               </p>
               <div className="mt-6 rounded-2xl border border-[#f5dedf] bg-[#fff9f7] p-4">
                 <Image src="/images/secure-card-payment.svg" alt="Secure card payment powered by Stripe" width={420} height={190} className="mx-auto h-auto w-full max-w-[340px]" />

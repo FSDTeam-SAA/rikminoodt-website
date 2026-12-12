@@ -43,7 +43,9 @@ function PaymentFailedContent() {
             <div className="mt-3 space-y-2 font-sans text-xs">
               <div className="flex justify-between text-[#514256]">
                 <span className="text-[#8A7982]">Amount:</span>
-                <span className="font-semibold text-[#1E1E1E]">€8.99</span>
+                <span className="font-semibold text-[#1E1E1E]">
+                  €8.99 <span className="text-[11px] font-normal text-[#8A7982]">(incl. 6% BTW)</span>
+                </span>
               </div>
               <div className="flex justify-between text-[#514256]">
                 <span className="text-[#8A7982]">Status:</span>
